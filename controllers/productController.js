@@ -35,6 +35,14 @@ exports.getProduct = async (req, res) => {
 exports.createProduct = async (req, res) => {
     try {
         const productData = { ...req.body };
+        if (req.body.faqs) {
+          try {
+            productData.faqs = JSON.parse(req.body.faqs);
+          } catch (e) {
+            console.error("FAQ Parsing Error:", e);
+            productData.faqs = [];
+          }
+        }
 
         // Handle Cloudinary uploads
         if (req.files) {

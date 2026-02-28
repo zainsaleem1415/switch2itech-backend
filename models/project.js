@@ -1,5 +1,11 @@
 const mongoose = require("mongoose");
 
+// Define Milestone/Module Schema
+const milestoneSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  isCompleted: { type: Boolean, default: false },
+});
+
 const faqSchema = new mongoose.Schema({
   question: { type: String, required: true, trim: true },
   answer: { type: String, required: true, trim: true },
@@ -14,7 +20,14 @@ const projectSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["planning", "active", "on-hold", "in-review", "completed", "cancelled"],
+      enum: [
+        "planning",
+        "active",
+        "on-hold",
+        "in-review",
+        "completed",
+        "cancelled",
+      ],
       default: "planning",
     },
 
@@ -24,13 +37,11 @@ const projectSchema = new mongoose.Schema(
       default: "medium",
     },
 
-    // Clients who own / commissioned this project (array supports multi-client projects)
+    // --- NEW: Milestones/Modules ---
+    milestones: [milestoneSchema],
+
     clients: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
-
-    // Manager responsible for delivery
     manager: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
-
-    // Team members (developers)
     teamMembers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
 
     startDate: { type: Date },
@@ -40,8 +51,6 @@ const projectSchema = new mongoose.Schema(
     currency: { type: String, default: "USD" },
 
     tags: [String],
-
-    // Embedded FAQs
     faqs: [faqSchema],
   },
   {
@@ -51,5 +60,14 @@ const projectSchema = new mongoose.Schema(
   }
 );
 
-module.exports = mongoose.model("Project", projectSchema);
+// --- NEW: Virtual for Progress Calculation ---
+projectSchema.virtual("progress").get(function () {
+  if (!this.milestones || this.milestones.length === 0) {
+    return 0;
+  }
+  const completedCount = this.milestones.filter((m) => m.isCompleted).length;
+  // Calculates percentage: (completed / total) * 100
+  return Math.round((completedCount / this.milestones.length) * 100);
+});
 
+module.exports = mongoose.model("Project", projectSchema);
